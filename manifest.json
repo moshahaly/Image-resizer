@@ -9,8 +9,8 @@
     "orientation": "any",
     "lang": "en",
     "dir": "ltr",
-    "background_color": "#f8fafc",
-    "theme_color": "#6366f1",
+    "background_color": "#16272b",
+    "theme_color": "#16272b",
     "categories": ["photo", "utilities", "productivity"],
     "icons": [
         {

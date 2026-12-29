@@ -4,12 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Ultimate Image Resizer Pro</title>
-    <meta name="description" content="Resize, convert and compress images in your browser. Your images never leave your device.">
-    <meta name="theme-color" content="#6366f1">
+    <meta name="description" content="Resize, crop, convert and compress images in your browser. Your images never leave your device.">
+    <meta name="theme-color" content="#16272b">
+        <link rel="canonical" href="https://moshahaly.github.io/Image-resizer/">
     <link rel="manifest" href="manifest.json">
     <link rel="icon" href="icon-192.png" type="image/png">
     <link rel="apple-touch-icon" href="icon-192.png">
     <link rel="stylesheet" href="styles.css">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ultimate Image Resizer Pro">
+    <meta property="og:title" content="Ultimate Image Resizer Pro">
+    <meta property="og:description" content="Resize, crop, convert and compress images in your browser. Free, offline and private.">
+    <meta property="og:url" content="https://moshahaly.github.io/Image-resizer/">
+    <meta property="og:image" content="https://moshahaly.github.io/Image-resizer/social-preview.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Ultimate Image Resizer Pro">
+    <meta name="twitter:description" content="Resize, crop, convert and compress images in your browser. Free, offline and private.">
+    <meta name="twitter:image" content="https://moshahaly.github.io/Image-resizer/social-preview.png">
+
     <script src="vendor/jszip.min.js" defer></script>
     <script src="app.js" defer></script>
 </head>
@@ -27,15 +42,18 @@
             </span>
             <div class="brand-text">
                 <h1>Ultimate Image Resizer Pro</h1>
-                <p>Resize, convert and compress images in your browser.</p>
+                <p>Resize, crop, convert and compress images in your browser.</p>
             </div>
         </div>
-        <button class="button ghost" id="aboutButton" type="button">About</button>
+        <div class="topbar-actions">
+            <button class="button ghost" id="installButton" type="button" hidden>Install</button>
+            <button class="button ghost" id="aboutButton" type="button">About</button>
+        </div>
     </header>
 
     <main class="app">
         <section class="dropzone" id="dropzone" aria-label="Upload images">
-            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp" multiple hidden>
+            <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/heic,image/heif,.heic,.heif" multiple hidden>
             <label class="dropzone-target" for="fileInput" id="dropLabel">
                 <span class="dropzone-icon" aria-hidden="true">
                     <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -58,6 +76,16 @@
             <div class="settings-grid">
                 <fieldset class="field">
                     <legend>Size in pixels</legend>
+                    <label for="presetSelect">Preset</label>
+                    <select id="presetSelect">
+                        <option value="">Custom size</option>
+                        <option value="ig-post">Instagram post, 1080 &times; 1080</option>
+                        <option value="ig-story">Instagram story, 1080 &times; 1920</option>
+                        <option value="profile">Profile photo, 500 &times; 500</option>
+                        <option value="passport">Passport photo, 413 &times; 531</option>
+                        <option value="email">Email, 1200 px wide</option>
+                        <option value="hd">Full HD, 1920 &times; 1080</option>
+                    </select>
                     <div class="size-row">
                         <div class="size-field">
                             <label for="widthInput">Width</label>
@@ -76,7 +104,7 @@
                         </label>
                         <button class="link-button" id="useOriginal" type="button">Use original size</button>
                     </div>
-                    <p class="hint">Leave a field empty to keep the original size.</p>
+                    <p class="hint">Leave a field empty to keep the original size. A preset sets the exact size and clears "Keep aspect ratio".</p>
                 </fieldset>
 
                 <fieldset class="field">
@@ -93,6 +121,9 @@
                         <input type="range" id="qualityInput" min="10" max="100" step="5" value="90">
                         <p class="hint">Quality applies to JPEG and WebP only.</p>
                     </div>
+                    <label for="targetSizeInput">Target file size in KB</label>
+                    <input type="number" id="targetSizeInput" inputmode="numeric" min="5" max="20000" step="5" placeholder="No limit">
+                    <p class="hint">Optional. The app lowers the quality until each file fits. Works with JPEG and WebP.</p>
                 </fieldset>
 
                 <fieldset class="field">
@@ -136,10 +167,38 @@
 
         <footer class="footer">
             <p>No uploads and no accounts. Everything runs on your device.</p>
+            <p><a href="https://github.com/moshahaly/Image-resizer">Source code on GitHub</a></p>
         </footer>
     </main>
 
     <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
+
+    <div class="modal" id="cropModal" role="dialog" aria-modal="true" aria-labelledby="cropTitle" hidden>
+        <div class="modal-panel crop-panel">
+            <div class="panel-head">
+                <h2 id="cropTitle">Crop image</h2>
+                <button class="icon-button" id="closeCrop" type="button" aria-label="Close the crop window">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <p class="crop-name" id="cropName"></p>
+            <div class="crop-stage" id="cropStage">
+                <canvas id="cropCanvas"></canvas>
+                <div class="crop-box" id="cropBox" tabindex="0" role="group" aria-label="Crop area. Use the arrow keys to move it.">
+                    <span class="crop-handle nw" data-handle="nw"></span>
+                    <span class="crop-handle ne" data-handle="ne"></span>
+                    <span class="crop-handle sw" data-handle="sw"></span>
+                    <span class="crop-handle se" data-handle="se"></span>
+                </div>
+            </div>
+            <p class="hint" id="cropSize">Drag the box to move it. Drag a corner to change the size.</p>
+            <div class="actions">
+                <button class="button" id="cropSquare" type="button">Square</button>
+                <button class="button" id="cropReset" type="button">Reset</button>
+                <button class="button primary" id="cropApply" type="button">Apply crop</button>
+            </div>
+        </div>
+    </div>
 
     <div class="modal" id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutTitle" hidden>
         <div class="modal-panel">
@@ -149,14 +208,15 @@
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <p><strong>Ultimate Image Resizer Pro</strong> resizes, converts and compresses images. It works offline after the first visit.</p>
+            <p><strong>Ultimate Image Resizer Pro</strong> resizes, crops, converts and compresses images. It works offline after the first visit.</p>
             <ul class="about-list">
                 <li>Files are processed in your browser. Nothing is sent to a server.</li>
                 <li>Photos keep the correct orientation from the camera.</li>
                 <li>Output formats: original, JPEG, PNG and WebP.</li>
+                <li>iPhones save HEIC photos. Browsers cannot open them. In the iPhone camera settings, choose "Most Compatible" to save JPEG files instead.</li>
             </ul>
             <p class="muted">Created by Mohamed Elshahaly. Built with AI help.</p>
-            <p class="muted">&copy; 2026</p>
+            <p class="muted">MIT license. <a href="https://github.com/moshahaly/Image-resizer">Source code on GitHub</a>. &copy; 2026</p>
             <button class="button primary full" id="closeModalFooter" type="button">Close</button>
         </div>
     </div>
