@@ -1,4 +1,4 @@
-const CACHE_NAME = 'image-resizer-v6';
+const CACHE_NAME = 'image-resizer-v8';
 
 const PRECACHE = [
     './',
