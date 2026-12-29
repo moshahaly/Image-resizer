@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Ultimate Image Resizer Pro">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#213e45"/>
+      <stop offset="0.55" stop-color="#16272b"/>
+      <stop offset="1" stop-color="#0f1c20"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.22" cy="0.12" r="0.85">
+      <stop offset="0" stop-color="#45e0a5" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#45e0a5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="0.85" cy="0.95" r="0.7">
+      <stop offset="0" stop-color="#2fc98d" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#2fc98d" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mint" x1="150" y1="150" x2="362" y2="362" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8dfad0"/>
+      <stop offset="0.5" stop-color="#45e0a5"/>
+      <stop offset="1" stop-color="#2bbf85"/>
+    </linearGradient>
+    <clipPath id="photo">
+      <rect x="178" y="178" width="156" height="156" rx="26"/>
+    </clipPath>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+  <rect width="512" height="512" fill="url(#glow2)"/>
+
+  <!-- faint resize brackets behind the photo -->
+  <g fill="none" stroke="#45e0a5" stroke-opacity="0.55" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" filter="url(#soft)">
+    <path d="M128 168 V128 H168"/>
+    <path d="M344 128 H384 V168"/>
+    <path d="M384 344 V384 H344"/>
+    <path d="M168 384 H128 V344"/>
+  </g>
+
+  <!-- photo frame shadow -->
+  <rect x="178" y="184" width="156" height="156" rx="26" fill="#000000" fill-opacity="0.35" filter="url(#soft)"/>
+
+  <!-- photo content -->
+  <g clip-path="url(#photo)">
+    <rect x="178" y="178" width="156" height="156" fill="#16272b"/>
+    <circle cx="296" cy="222" r="17" fill="#8dfad0"/>
+    <path d="M168 360 L168 340 L232 276 L268 312 L296 284 L362 348 L362 360 Z" fill="url(#mint)"/>
+  </g>
+
+  <!-- photo frame outline -->
+  <rect x="178" y="178" width="156" height="156" rx="26" fill="none" stroke="url(#mint)" stroke-width="18"/>
+
+  <!-- resize brackets -->
+  <g fill="none" stroke="url(#mint)" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M132 170 V132 H170"/>
+    <path d="M342 132 H380 V170"/>
+    <path d="M380 342 V380 H342"/>
+    <path d="M170 380 H132 V342"/>
+  </g>
+
+</svg>
