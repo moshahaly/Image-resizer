@@ -1,4 +1,4 @@
-const CACHE_NAME = 'image-resizer-v8';
+const CACHE_NAME = 'image-resizer-v9';
 
 const PRECACHE = [
     './',
@@ -8,6 +8,8 @@ const PRECACHE = [
     './manifest.json',
     './fallback.html',
     './vendor/jszip.min.js',
+    './icon.svg',
+    './apple-touch-icon.png',
     './icon-192.png',
     './icon-512.png'
 ];
