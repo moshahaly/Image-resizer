@@ -59,56 +59,73 @@
 
     // ---------- EXIF orientation ----------
 
-    async function readOrientation(file) {
-        if (file.type !== 'image/jpeg') return 1;
+    function readExifOrientation(head, tiff) {
+        if (tiff + 8 > head.byteLength) return 0;
+
+        const little = head.getUint16(tiff) === 0x4949;
+        const get16 = (pos) => head.getUint16(pos, little);
+        const get32 = (pos) => head.getUint32(pos, little);
+
+        if (get16(tiff + 2) !== 42) return 0;
+
+        const ifd = tiff + get32(tiff + 4);
+        if (ifd + 2 > head.byteLength) return 0;
+
+        const count = get16(ifd);
+        for (let i = 0; i < count; i += 1) {
+            const entry = ifd + 2 + i * 12;
+            if (entry + 12 > head.byteLength) return 0;
+            if (get16(entry) === 0x0112) {
+                const value = get16(entry + 8);
+                return value >= 1 && value <= 8 ? value : 0;
+            }
+        }
+        return 0;
+    }
+
+    function isStartOfFrame(marker) {
+        return marker >= 0xffc0 && marker <= 0xffcf &&
+            marker !== 0xffc4 && marker !== 0xffc8 && marker !== 0xffcc;
+    }
+
+    // Read the EXIF orientation and the stored pixel size from a JPEG header.
+    // The stored size shows if the browser already turned the photo while it decoded it.
+    async function readJpegInfo(file) {
+        const info = { orientation: 1, width: 0, height: 0 };
+        if (file.type !== 'image/jpeg') return info;
 
         try {
-            const head = new DataView(await file.slice(0, 128 * 1024).arrayBuffer());
-            if (head.byteLength < 4 || head.getUint16(0) !== 0xffd8) return 1;
+            const head = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+            if (head.byteLength < 4 || head.getUint16(0) !== 0xffd8) return info;
 
             let offset = 2;
             while (offset + 4 <= head.byteLength) {
                 const marker = head.getUint16(offset);
-                if ((marker & 0xff00) !== 0xff00) return 1;
-                if (marker === 0xffda || marker === 0xffd9) return 1;
+                if ((marker & 0xff00) !== 0xff00) return info;
+                if (marker === 0xffda || marker === 0xffd9) return info;
 
                 const size = head.getUint16(offset + 2);
-                if (size < 2) return 1;
+                if (size < 2) return info;
+
+                if (isStartOfFrame(marker) && offset + 9 <= head.byteLength) {
+                    info.height = head.getUint16(offset + 5);
+                    info.width = head.getUint16(offset + 7);
+                    return info;
+                }
 
                 if (marker === 0xffe1 && offset + 10 < head.byteLength) {
-                    if (head.getUint32(offset + 4) !== 0x45786966) return 1;
-
-                    const tiff = offset + 10;
-                    if (tiff + 8 > head.byteLength) return 1;
-
-                    const little = head.getUint16(tiff) === 0x4949;
-                    const get16 = (pos) => head.getUint16(pos, little);
-                    const get32 = (pos) => head.getUint32(pos, little);
-
-                    if (get16(tiff + 2) !== 42) return 1;
-
-                    const ifd = tiff + get32(tiff + 4);
-                    if (ifd + 2 > head.byteLength) return 1;
-
-                    const count = get16(ifd);
-                    for (let i = 0; i < count; i += 1) {
-                        const entry = ifd + 2 + i * 12;
-                        if (entry + 12 > head.byteLength) return 1;
-                        if (get16(entry) === 0x0112) {
-                            const value = get16(entry + 8);
-                            return value >= 1 && value <= 8 ? value : 1;
-                        }
+                    if (head.getUint32(offset + 4) === 0x45786966) {
+                        info.orientation = readExifOrientation(head, offset + 10) || 1;
                     }
-                    return 1;
                 }
 
                 offset += 2 + size;
             }
         } catch (error) {
-            console.warn('Could not read the EXIF orientation.', error);
+            console.warn('Could not read the JPEG header.', error);
         }
 
-        return 1;
+        return info;
     }
 
     // ---------- Image work ----------
@@ -269,12 +286,19 @@
         async processFile(file, options) {
             const { targetWidth, targetHeight, quality, outputFormat, keepRatio } = options;
 
-            const [orientation, decoded] = await Promise.all([
-                readOrientation(file),
+            const [info, decoded] = await Promise.all([
+                readJpegInfo(file),
                 decodeImage(file)
             ]);
 
             try {
+                // Some browsers turn the photo while they decode it, even when asked not to.
+                // A swapped size means the pixels are already in the right direction.
+                const turnedByBrowser = info.orientation >= 5 &&
+                    info.width > 0 && info.height > 0 &&
+                    decoded.width === info.height && decoded.height === info.width;
+                const orientation = turnedByBrowser ? 1 : info.orientation;
+
                 const swapsSides = orientation >= 5;
                 const orientedWidth = swapsSides ? decoded.height : decoded.width;
                 const orientedHeight = swapsSides ? decoded.width : decoded.height;
@@ -861,7 +885,17 @@
         }
     }
 
+    // Save the app on the device so it opens again without a network.
+    function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.register('./sw.js').catch((error) => {
+            console.warn('Offline use is not available.', error);
+        });
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
+        registerServiceWorker();
+
         if (!('JSZip' in window)) {
             showToast('The ZIP library did not load. Reload the page, then try again.', 'error');
             return;

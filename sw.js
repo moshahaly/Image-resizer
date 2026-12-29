@@ -1,4 +1,4 @@
-const CACHE_NAME = 'image-resizer-v5';
+const CACHE_NAME = 'image-resizer-v6';
 
 const PRECACHE = [
     './',
@@ -15,7 +15,15 @@ const PRECACHE = [
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
-        await cache.addAll(PRECACHE);
+        // Add each file on its own. One missing file must not block offline use.
+        await Promise.all(PRECACHE.map(async (path) => {
+            try {
+                const response = await fetch(path, { cache: 'reload' });
+                if (response.ok) await cache.put(path, response);
+            } catch (error) {
+                console.warn('Could not save', path, 'for offline use.', error);
+            }
+        }));
         await self.skipWaiting();
     })());
 });
@@ -53,15 +61,19 @@ self.addEventListener('fetch', (event) => {
         return;
     }
 
+    // New files first, so a new version of the app replaces the old cache.
     event.respondWith((async () => {
-        const cached = await caches.match(request);
-        if (cached) return cached;
-
-        const response = await fetch(request);
-        if (response.ok) {
-            const cache = await caches.open(CACHE_NAME);
-            cache.put(request, response.clone());
+        try {
+            const response = await fetch(request, { cache: 'no-cache' });
+            if (response.ok) {
+                const cache = await caches.open(CACHE_NAME);
+                cache.put(request, response.clone());
+            }
+            return response;
+        } catch (error) {
+            const cached = await caches.match(request);
+            if (cached) return cached;
+            throw error;
         }
-        return response;
     })());
 });
